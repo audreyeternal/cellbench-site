@@ -90,6 +90,11 @@ h1 em { font-style: italic; }
 .btn:hover { background: var(--text); color: var(--bg); }
 .btn.primary { background: var(--text); color: var(--bg); }
 .btn.primary:hover { background: var(--bg); color: var(--text); }
+/* Placeholders for links that are not public yet: no href, so clicking does nothing. */
+.soon { cursor: not-allowed; }
+.soon:hover { text-decoration-color: var(--text-3); }
+.utilities .soon:hover { color: var(--text-2); }
+.btn.primary.soon:hover { background: var(--text); color: var(--bg); }
 .specimen img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; background: #000; }
 .specimen figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.7rem; font-size: 0.8rem; }
 .layers { display: inline-flex; flex-wrap: wrap; }

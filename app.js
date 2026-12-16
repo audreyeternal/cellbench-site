@@ -117,7 +117,8 @@ function datasets() {
       <h3>${name}</h3>
       <small>${fmtN(d.counts.wells)} wells · ${d.channels.length} channels</small>
       <p>${esc(DS_TEXT[d.id])}</p>
-      <div class="src"><a href="#results" data-results="${esc(d.id)}">Results ↑</a></div></article>`;
+      <div class="src"><a href="#results" data-results="${esc(d.id)}">Results ↑</a>
+      <a class="soon" role="link" aria-disabled="true" title="Coming soon">CellViewer ↗</a></div></article>`;
   }).join('');
   $('#ds-gallery').addEventListener('click', event => {
     const link = event.target.closest('[data-results]');
@@ -492,6 +493,7 @@ function show(i) {
   clearTimeout(followT);
   S.cur = i; const w = D.wells[i], id = ++seq;
   pinUI(); draw();
+  $('#v-link').textContent = w.ctrl ? 'Open control in CellViewer ↗' : 'Compare with a control in CellViewer ↗';
   $('#v-title').textContent = w.ctrl ? 'DMSO' : w.cpd + ' · ' + fmtDose(w.dose);
   $('#v-meta').innerHTML =
     `<dt>MoA</dt><dd>${esc(w.moa || (w.ctrl ? TXT.negctrl : TXT.nomoa))}</dd>` +
