@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CellBench &amp; CellViewer | Image-based profiling</title>
+<meta name="description" content="Compare six feature extractors across five microscopy datasets and eleven retrieval tasks in CellBench. Explore the images, profiles and retrieved wells in CellViewer.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top">CellBench</a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#results">Benchmark</a>
+      <a href="#try">CellViewer</a>
+      <a href="#datasets">Datasets</a>
+    </nav>
+    <div class="utilities">
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">Theme</button>
+    </div>
+  </div>
+</header>
+<main>
+<section class="hero" aria-labelledby="headline">
+  <div class="wrap">
+    <div class="intro">
+      <p class="eyebrow">CellBench &amp; CellViewer</p>
+      <h1 id="headline">Benchmark &amp; visualize<br><em>image-based profiling.</em></h1>
+      <p class="lede">A molecule's structure rarely reveals what it does inside a living cell. Image-based profiling reads those cellular effects from microscopy to guide drug discovery.</p>
+      <p class="primer"><strong>CellBench</strong> benchmarks six feature extractors across five public microscopy datasets and eleven retrieval tasks, measuring how reliably models match shared treatments and mechanisms of action.</p>
+      <p class="primer"><strong>CellViewer</strong> visualizes the resulting feature spaces and microscope images side by side, letting you inspect individual wells across channels and compare each model's top matches against controls.</p>
+      <div class="hero-links">
+        <a class="btn primary" href="#results">Explore CellBench <span>↓</span></a>
+        <a class="btn" href="#try" data-sample>Try CellViewer <span>↓</span></a>
+      </div>
+    </div>
+    <figure class="specimen">
+      <img src="img/hero-merge.jpg" width="1280" height="1024" fetchpriority="high" id="hero-img" alt="MCF7 cells treated with latrunculin B, merged channels">
+      <figcaption>
+        <div class="layers" role="group" aria-label="Preview a microscopy channel">
+          <button type="button" data-layer="merge" aria-pressed="true">Merge</button>
+          <button type="button" data-layer="DNA" aria-pressed="false">DNA</button>
+          <button type="button" data-layer="Actin" aria-pressed="false">Actin</button>
+          <button type="button" data-layer="Tubulin" aria-pressed="false">Tubulin</button>
+        </div>
+        <a href="#preview" id="sample-link" data-sample>BBBC021 · MCF7 · Well B05 <span>↘</span></a>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+<section class="approaches" aria-labelledby="approaches-title">
+  <svg class="diagram-symbols" width="0" height="0" aria-hidden="true">
+    <defs>
+      <g id="actin-strand">
+        <circle cx="7" cy="24" r="5.6"/><circle cx="17" cy="19" r="5.6"/>
+        <circle cx="28" cy="15" r="5.6"/><circle cx="39" cy="15" r="5.6"/>
+        <circle cx="49" cy="19" r="5.6"/><circle cx="58" cy="25" r="5.6"/>
+      </g>
+      <g id="cells">
+        <path fill="currentColor" fill-opacity=".09" d="M5 18C7 8 17 10 24 4C29 0 34 3 31 9C28 15 29 22 20 24C15 25 2 30 5 18ZM36 12C41 8 44 12 52 8C61 4 55 17 57 23C60 32 50 30 45 26C41 22 28 20 36 12ZM21 34C22 29 31 24 36 26C41 27 46 36 41 40C36 44 32 39 27 39C23 39 19 38 21 34Z"/>
+        <g fill="currentColor" stroke="none">
+          <ellipse cx="18" cy="16" rx="5.6" ry="3.7" transform="rotate(-32 18 16)"/>
+          <ellipse cx="47" cy="18" rx="4" ry="5.6" transform="rotate(-45 47 18)"/>
+          <ellipse cx="32" cy="33" rx="5.3" ry="3.6" transform="rotate(12 32 33)"/>
+        </g>
+        <path opacity=".6" d="M12 21Q22 23 26 13M38 16Q40 12 46 13M52 14Q55 19 53 24M35 28Q40 30 40 35"/>
+      </g>
+    </defs>
+  </svg>
+  <div class="wrap">
+    <header class="problem">
+      <h2 id="approaches-title">Can you find another well like B05?</h2>
+      <p>Look at the actin in these two images. In the control well, the cells spread out and touch their neighbours. In B05, many look rounder, with bright spots of actin. The compound in B05, latrunculin B, disrupts the actin filaments that help cells hold their shape.</p>
+      <p>That pattern is a <em>phenotype</em>. Finding other compounds that produce the same phenotype helps scientists infer an unknown drug's mechanism of action, flag toxicity early or discover safer alternatives. How would you find one among 3,300 wells?</p>
+    </header>
+    <figure class="comparison">
+      <div>
+        <span class="actin-field control" role="img" aria-label="Spread-out MCF7 cells in the DMSO control well"></span>
+        <span class="actin-field reference" role="img" aria-label="More rounded MCF7 cells with bright spots of actin in well B05"></span>
+      </div>
+      <figcaption><span>B02 · DMSO control</span><span>B05 · Latrunculin B</span></figcaption>
+    </figure>
+    <div class="approach">
+      <h3>Molecular design <span>Bottom-up</span></h3>
+      <ol class="pathway" role="list">
+        <li>
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <use href="#actin-strand" fill="var(--rule)" transform="translate(-2 44) scale(1 -1)"/>
+            <use href="#actin-strand" fill="var(--bg)"/>
+          </svg>
+          Target actin
+        </li>
+        <li>
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <path d="M10 19L21 12L32 19V32L21 39L10 32ZM32 19L43 12L54 19V32M43 12V4M10 19L4 15"/>
+            <g fill="currentColor">
+              <circle cx="10" cy="19" r="3.4"/><circle cx="32" cy="19" r="3.4"/>
+              <circle cx="21" cy="39" r="3.4"/><circle cx="43" cy="12" r="3"/>
+              <circle cx="54" cy="32" r="3.4"/>
+            </g>
+            <g fill="var(--bg)">
+              <circle cx="21" cy="12" r="3.4"/><circle cx="10" cy="32" r="3"/>
+              <circle cx="32" cy="32" r="3"/><circle cx="54" cy="19" r="3.4"/>
+            </g>
+          </svg>
+          Design a molecule
+        </li>
+        <li>
+          <svg viewBox="0 0 64 44" aria-hidden="true"><use href="#cells"/></svg>
+          Compare cell shapes
+        </li>
+      </ol>
+      <p>Start with what you know about actin. You could design or select a molecule that binds it, then test whether it blocks filament formation. Now look at the cells. Do they round up the way they did in B05?</p>
+    </div>
+    <div class="approach">
+      <h3>Image-based profiling <span>Top-down</span></h3>
+      <ol class="pathway" role="list">
+        <li>
+          <span class="actin-field reference" role="img" aria-label="Actin channel of well B05, first field of view"></span>
+          B05 · Latrunculin&nbsp;B
+        </li>
+        <li>
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <path d="M3 19H61M3 40H61" opacity=".5"/>
+            <path stroke-width="4" stroke-linecap="butt" d="M7 17V10M14 17V4M21 17V12M28 17V7M35 17V14M42 17V2M49 17V6M56 17V12
+              M7 38V29M14 38V25M21 38V35M28 38V29M35 38V33M42 38V24M49 38V26M56 38V34"/>
+          </svg>
+          Compare profiles
+        </li>
+        <li>
+          <span class="actin-field match" role="img" aria-label="Actin channel of the top DINOv2 match, well B04, first field of view"></span>
+          B04 · Cytochalasin&nbsp;B
+        </li>
+      </ol>
+      <p>Turn cell shape, texture and internal structure into a numerical profile for each well, then rank other compounds by how closely their profiles match B05. Without knowing the target, DINOv2 picks <a href="#preview" data-sample data-model="dinov2">a well treated with cytochalasin B</a>, another actin disruptor.</p>
+    </div>
+    <p class="benchmark-question">Would another method pick the same well? CellBench compares six feature extractors. CellViewer shows you their matches.</p>
+  </div>
+</section>
+<dl class="wrap stats" aria-label="Benchmark coverage" id="stats"></dl>
+
+<section id="results">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>CellBench</h2>
+        <p>Which models recognize the same treatment across plates? Which ones find different compounds that share a mechanism of action?</p>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Result views">
+      <button type="button" class="tab" role="tab" id="tab-board" aria-controls="panel-board" aria-selected="true">Leaderboard</button>
+      <button type="button" class="tab" role="tab" id="tab-task" aria-controls="panel-task" aria-selected="false" tabindex="-1">Task matrix</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-board" aria-labelledby="tab-board">
+      <div class="filters">
+        <span class="field">Dataset <span class="seg" role="group" aria-label="Dataset" data-set="ds"></span></span>
+        <span class="field">Correction <span class="seg" role="group" aria-label="Correction" data-set="corr">
+          <button type="button" data-v="raw">Raw</button><button type="button" data-v="ctrl-mad">CTRL MAD</button><button type="button" data-v="ctrl-mad-zca">CTRL MAD + ZCA</button></span></span>
+        <span class="field">Metric <span class="seg" role="group" aria-label="Metric" data-set="metric">
+          <button type="button" data-v="0">mAP</button><button type="button" data-v="1">Top-1</button></span></span>
+      </div>
+      <div class="finding">
+        <p id="lb-finding" aria-live="polite"></p>
+        <a id="inspect" href="#preview">Inspect matches ↓</a>
+      </div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Leaderboard scores">
+        <table id="lb-table" class="lb"></table>
+      </div>
+      <p class="note" id="lb-note"></p>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-task" aria-labelledby="tab-task" hidden>
+      <div class="filters">
+        <span class="field">Correction <span class="seg" role="group" aria-label="Correction" data-set="corr">
+          <button type="button" data-v="raw">Raw</button><button type="button" data-v="ctrl-mad">CTRL MAD</button><button type="button" data-v="ctrl-mad-zca">CTRL MAD + ZCA</button></span></span>
+        <span class="field">Metric <span class="seg" role="group" aria-label="Metric" data-set="metric">
+          <button type="button" data-v="0">mAP</button><button type="button" data-v="1">Top-1</button></span></span>
+      </div>
+      <div class="table-scroll">
+        <table id="heat-table" class="heat"></table>
+      </div>
+      <div class="heat-legend"><span>chance</span><span class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>best in row</span></div>
+      <p class="note">Each row compares extractors on the same task and dataset. Shading runs from chance to the best score in that row. Chance varies across tasks. Hover over a score to see both metrics.</p>
+    </div>
+
+
+    <details class="guide" id="primer">
+      <summary>How to read the benchmark</summary>
+      <div class="definitions">
+        <div><h3>From image to well</h3>
+          <p>Each well contains cells exposed to a treatment or a control. A frozen extractor turns every field of view into features. We average them per well and rank other wells by cosine similarity, using the same queries and candidates for all extractors.</p></div>
+        <div><h3>What counts as a match?</h3>
+          <p>Replicate tasks look for the same treatment across experimental conditions. Activity tests retrieval against controls. Cross-dose retrieval matches a compound across concentrations. Mechanism of action (MoA) and target tasks exclude the query compound.</p></div>
+        <div><h3>Scores and correction</h3>
+          <p>Top-1 measures how often the first match is correct. Mean average precision (mAP) rewards ranking all correct matches near the top. Compare raw profiles with control-based scaling (CTRL MAD) and optional whitening (ZCA).</p></div>
+      </div>
+    </details>
+    <p class="note">CellBench covers all available fields of view. There is no held-out test split. VisReg continued pretraining on JUMP-Lite.</p>
+  </div>
+</section>
+
+<section id="try">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>CellViewer</h2>
+        <p>Explore the 3,300 wells of BBBC021. Switch models to compare their top matches, then select a well to inspect its image and profile neighbours.</p>
+      </div>
+    </div>
+    <div class="viewer" id="preview">
+      <div class="viewer-title"><strong>BBBC021 <span> / </span> Feature space</strong><button type="button" id="reset-well">Return to well B05</button></div>
+      <div class="filters">
+        <label>Extractor <select id="enc"></select></label>
+        <span class="field">Correction <span class="seg" role="group" aria-label="Correction" id="corr">
+          <button type="button" data-v="raw">Raw</button><button type="button" data-v="ctrl-mad-zca">CTRL MAD + ZCA</button></span></span>
+        <span class="field">Colour by <span class="seg" role="group" aria-label="Colour by" id="color">
+          <button type="button" data-v="moa">MoA</button><button type="button" data-v="week">Batch (week)</button><button type="button" data-v="dose">Dose</button></span></span>
+        <label>Compound <select id="cpd"></select></label>
+        <label><input type="checkbox" id="showall"> Show all 3,300 wells</label>
+      </div>
+      <div class="explorer">
+        <div class="plotcol">
+          <div class="plotwrap" id="plotwrap">
+            <canvas id="umap" role="img" aria-label="UMAP of BBBC021 well profiles"></canvas>
+            <div class="tip" id="tip" hidden></div>
+          </div>
+          <p class="hint" id="hint">Loading the BBBC021 feature map…</p>
+          <div class="legend" id="legend"></div>
+        </div>
+        <aside class="scope" aria-live="polite">
+          <div class="scope-head"><strong id="v-title">&nbsp;</strong><span class="badge" id="v-pin"></span></div>
+          <div class="scope-img"><canvas id="v-canvas" width="288" height="230" role="img" aria-label="Selected well, first field of view"></canvas><div class="msg" id="v-msg" hidden></div><span class="tag" id="v-tag"></span></div>
+          <div class="chan" id="chan">
+            <button type="button" data-c="0" aria-pressed="true"><i style="background:#4d7dff"></i>DNA</button>
+            <button type="button" data-c="1" aria-pressed="true"><i style="background:#ff4d3d"></i>Actin</button>
+            <button type="button" data-c="2" aria-pressed="true"><i style="background:#ff9900"></i>Tubulin</button>
+            <label for="gain"><span>Gain</span><input type="range" id="gain" min="0.6" max="2.4" step="0.1" value="1"></label>
+          </div>
+          <h4><span>Top 5 matches</span><b id="v-ap"></b></h4>
+          <div class="tiles" id="v-ret"></div>
+          <p class="empty" id="v-retnote"></p>
+          <dl class="meta" id="v-meta"></dl>
+          <details class="replicates"><summary>Replicates <span id="v-repn"></span></summary>
+            <div class="tiles" id="v-reps"></div>
+          </details>
+        </aside>
+      </div>
+    </div>
+    <p class="note">Each dot represents a well. UMAP shows the profiles in two dimensions. Retrieval uses the full profiles, so distances on the map can differ from the ranking. The preview includes reduced images for the 632 labelled wells and 330 controls.</p>
+    <p class="note">This page is a preview. The full CellViewer app browses all five datasets at native resolution, compares doses, runs Cellpose-SAM segmentation and inspects spatial features.</p>
+  </div>
+</section>
+
+<section id="datasets">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Datasets</h2>
+        <p>Compare benchmark results for each dataset.</p>
+      </div>
+    </div>
+    <div class="gallery" id="ds-gallery"></div>
+    <details class="guide">
+      <summary>Dataset sizes, channels and annotations</summary>
+      <div class="table-scroll">
+        <table class="plain facts" id="ds-table"></table>
+      </div>
+    </details>
+  </div>
+</section>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Images and annotations · <a href="https://bbbc.broadinstitute.org/BBBC021">BBBC021</a> (Caie et al., <i>Mol. Cancer Ther.</i>, 2010; Ljosa et al., <i>Nat. Methods</i>, 2012) / <a href="https://doi.org/10.1371/journal.pone.0080999">BBBC022</a> (Gustafsdottir et al., <i>PLoS ONE</i>, 2013) / <a href="https://github.com/jump-cellpainting/datasets">JUMP Cell Painting</a> / <a href="https://www.rxrx.ai/rxrx1">RxRx1</a> / <a href="https://huggingface.co/datasets/recursionpharma/rxrx3-core">RxRx3-core</a></p>
+  </div>
+</footer>
+<div id="gtip" hidden></div>
+
+<script src="data/site_data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
