@@ -106,11 +106,13 @@ const dsTasks = d => d.tasks.slice().sort((a, b) => TASK_ORDER.indexOf(a.id) - T
 function datasets() {
   const sum = k => G.datasets.reduce((s, d) => s + d.counts[k], 0);
   const taskCount = new Set(G.datasets.flatMap(d => d.tasks.map(t => t.id))).size;
-  $('#stats').innerHTML = [
-    ['Fields of view', fmtN(sum('sites'))], ['Cells', Math.round(G.segmented_cells / 1e6) + 'M', fmtN(G.segmented_cells)],
-    ['Wells', fmtN(sum('wells'))], ['Perturbation conditions', fmtN(G.datasets.reduce((s, d) => s + d.conditions, 0))], ['Public datasets', G.datasets.length],
-    ['Feature extractors', G.encoders.length], ['Retrieval tasks', taskCount]
-  ].map(([label, count, exact]) => `<div><dt>${label}</dt><dd${exact ? ` title="${exact}"` : ''}>${count}</dd></div>`).join('');
+  const stat = ([label, count, exact]) => `<div><dt>${label}</dt><dd${exact ? ` title="${exact}"` : ''}>${count}</dd></div>`;
+  $('#stats').innerHTML = '<dl class="scale">' + [
+    ['Cells', Math.round(G.segmented_cells / 1e6) + 'M', fmtN(G.segmented_cells)], ['Fields of view', fmtN(sum('sites'))],
+    ['Wells', fmtN(sum('wells'))], ['Perturbation conditions', fmtN(G.datasets.reduce((s, d) => s + d.conditions, 0))]
+  ].map(stat).join('') + '</dl><dl class="setup">' + [
+    ['public datasets', G.datasets.length], ['feature extractors', G.encoders.length], ['retrieval tasks', taskCount]
+  ].map(stat).join('') + '</dl>';
   $('#ds-gallery').innerHTML = G.datasets.map(d => {
     const name = esc(DS_LABEL[d.id]);
     return `<article class="item">
