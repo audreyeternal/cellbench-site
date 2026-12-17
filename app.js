@@ -107,7 +107,7 @@ function datasets() {
   const sum = k => G.datasets.reduce((s, d) => s + d.counts[k], 0);
   const taskCount = new Set(G.datasets.flatMap(d => d.tasks.map(t => t.id))).size;
   $('#stats').innerHTML = [
-    ['Fields of view', fmtN(sum('sites'))], ['Segmented cells', Math.round(G.segmented_cells / 1e6) + 'M', fmtN(G.segmented_cells)],
+    ['Fields of view', fmtN(sum('sites'))], ['Cells', Math.round(G.segmented_cells / 1e6) + 'M', fmtN(G.segmented_cells)],
     ['Wells', fmtN(sum('wells'))], ['Perturbation conditions', fmtN(G.datasets.reduce((s, d) => s + d.conditions, 0))], ['Public datasets', G.datasets.length],
     ['Feature extractors', G.encoders.length], ['Retrieval tasks', taskCount]
   ].map(([label, count, exact]) => `<div><dt>${label}</dt><dd${exact ? ` title="${exact}"` : ''}>${count}</dd></div>`).join('');
