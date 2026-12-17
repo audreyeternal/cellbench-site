@@ -119,8 +119,8 @@
       <h3>Image-based profiling <span>Top-down</span></h3>
       <ol class="pathway" role="list">
         <li>
-          <span class="actin-field reference" role="img" aria-label="Actin channel of well B05, first field of view"></span>
-          B05 · Latrunculin&nbsp;B
+          <svg viewBox="0 0 64 44" aria-hidden="true"><use href="#cells"/></svg>
+          Observe a phenotype
         </li>
         <li>
           <svg viewBox="0 0 64 44" aria-hidden="true">
@@ -128,14 +128,22 @@
             <path stroke-width="4" stroke-linecap="butt" d="M7 17V10M14 17V4M21 17V12M28 17V7M35 17V14M42 17V2M49 17V6M56 17V12
               M7 38V29M14 38V25M21 38V35M28 38V29M35 38V33M42 38V24M49 38V26M56 38V34"/>
           </svg>
-          Compare profiles
+          Find similar profiles
         </li>
         <li>
-          <span class="actin-field match" role="img" aria-label="Actin channel of the top DINOv2 match, well B04, first field of view"></span>
-          B04 · Cytochalasin&nbsp;B
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <g opacity=".38">
+              <use href="#actin-strand" fill="var(--rule)" transform="translate(-2 44) scale(1 -1)"/>
+              <use href="#actin-strand" fill="var(--bg)"/>
+            </g>
+            <circle cx="32" cy="22" r="14" fill="var(--bg)"/>
+            <path stroke-width="2.6" d="M27.2 18.2C27.2 11.6 37 11.8 37 18C37 22 32 21.8 32 26"/>
+            <circle cx="32" cy="30.6" r="1.9" fill="currentColor" stroke="none"/>
+          </svg>
+          Why do they match?
         </li>
       </ol>
-      <p>Turn cell shape, texture and internal structure into a numerical profile for each well, then rank other compounds by how closely their profiles match B05. Without knowing the target, DINOv2 picks <a href="#preview" data-sample data-model="dinov2">a well treated with cytochalasin B</a>, another actin disruptor.</p>
+      <p>Start with what you see in the cells. Turn each well into a numerical profile, then find compounds whose profiles match B05. Without knowing the target, DINOv2 picks <a href="#preview" data-sample data-model="dinov2">a well treated with cytochalasin B</a>. Why do the two look alike? Both disrupt actin. For an unknown compound, such neighbours hint at its target or pathway.</p>
     </div>
     <p class="benchmark-question">Would another method pick the same well? CellBench compares six feature extractors. CellViewer shows you their matches.</p>
   </div>
