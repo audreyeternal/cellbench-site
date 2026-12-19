@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CellBench &amp; CellViewer | Image-based profiling</title>
-<meta name="description" content="Compare six feature extractors across five microscopy datasets and eleven retrieval tasks in CellBench. Explore the images, profiles and retrieved wells in CellViewer.">
+<meta name="description" content="Compare nine feature extractors across five microscopy datasets and eleven retrieval tasks in CellBench. Explore the images, profiles and retrieved wells in CellViewer.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,7 +30,7 @@
       <p class="eyebrow">CellBench &amp; CellViewer</p>
       <h1 id="headline">Benchmark &amp; visualize<br><em>image-based profiling.</em></h1>
       <p class="lede">A molecule's structure rarely reveals what it does inside a living cell. Image-based profiling reads those cellular effects from microscopy to guide drug discovery.</p>
-      <p class="primer"><strong>CellBench</strong> benchmarks six feature extractors across five public microscopy datasets and eleven retrieval tasks, measuring how reliably models match shared treatments and mechanisms of action.</p>
+      <p class="primer"><strong>CellBench</strong> benchmarks nine feature extractors across five public microscopy datasets and eleven retrieval tasks, measuring how reliably models match shared treatments and mechanisms of action.</p>
       <p class="primer"><strong>CellViewer</strong> visualizes the resulting feature spaces and microscope images side by side, letting you inspect individual wells across channels and compare each model's top matches against controls.</p>
       <div class="hero-links">
         <a class="btn primary" href="#results">Explore CellBench <span>↓</span></a>
@@ -145,7 +145,7 @@
       </ol>
       <p>Start with what you see in the cells. Turn each well into a numerical profile, then find compounds whose profiles match B05. Without knowing the target, DINOv2 picks <a href="#preview" data-sample data-model="dinov2">a well treated with cytochalasin B</a>. Why do the two look alike? Both disrupt actin. For an unknown compound, such neighbours hint at its target or pathway.</p>
     </div>
-    <p class="benchmark-question">Would another method pick the same well? CellBench compares six feature extractors. CellViewer shows you their matches.</p>
+    <p class="benchmark-question">Would another method pick the same well? CellBench compares nine feature extractors. CellViewer shows you their matches.</p>
   </div>
 </section>
 <div class="wrap stats" role="group" aria-label="Benchmark coverage" id="stats"></div>
@@ -208,7 +208,7 @@
           <p>Top-1 measures how often the first match is correct. Mean average precision (mAP) rewards ranking all correct matches near the top. Compare raw profiles with control-based scaling (CTRL MAD) and optional whitening (ZCA).</p></div>
       </div>
     </details>
-    <p class="note">CellBench covers all available fields of view. There is no held-out test split. CellJEPAv2 continued pretraining on JUMP-Lite.</p>
+    <p class="note">CellBench covers all available fields of view. There is no held-out test split. CellJEPAv2 continued pretraining on JUMP-Lite; MAE-B/16 and iTPN-B/16 were pretrained on JUMP and require five-channel Cell Painting inputs (JUMP-Lite and BBBC022).</p>
   </div>
 </section>
 
