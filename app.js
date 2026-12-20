@@ -107,7 +107,11 @@ const resolvedDataset = d => {
   const scale = d.resolution?.scales[B.resolution];
   return scale ? {...d, ...scale, tasks: d.resolution.tasks} : null;
 };
-const resolutionCoverage = () => `${G.datasets.filter(d => d.resolution).length}/${G.datasets.length} datasets have completed the resolution sweep.`;
+const resolutionCoverage = () => {
+  const complete = G.datasets.filter(d => d.resolution?.complete).length;
+  const partial = G.datasets.filter(d => d.resolution && !d.resolution.complete).length;
+  return `${complete}/${G.datasets.length} datasets have completed the resolution sweep.` + (partial ? ` ${partial} ${partial === 1 ? 'dataset has' : 'datasets have'} partial results.` : '');
+};
 const dsTasks = d => d.tasks.slice().sort((a, b) => TASK_ORDER.indexOf(a.id) - TASK_ORDER.indexOf(b.id));
 
 function datasets() {
@@ -168,11 +172,11 @@ function board() {
     $('#lb-note').textContent = resolutionCoverage() + ' Select Benchmark to view the original results.';
     return;
   }
-  const sc = d.scores[B.corr];
+  const sc = d.scores[B.corr], partial = B.resolution !== 'benchmark' && !d.resolution.complete;
   const fams = FAMILY.map(f => [f[0], dsTasks(d).filter(t => f[1].includes(t.id))]).filter(f => f[1].length);
   const cols = fams.flatMap(f => f[1].map((t, k) => ({t, g1: k === 0})));
   const chance = t => m ? t.chance_r1 : t.chance_ap;
-  const rows = G.encoders.filter(e => cols.some(c => sc[c.t.id] && sc[c.t.id][e.id]))
+  const rows = G.encoders.filter(e => partial ? d.geometry?.[e.id] : cols.some(c => sc[c.t.id] && sc[c.t.id][e.id]))
     .map(e => ({e, v: cols.map(c => (sc[c.t.id] && sc[c.t.id][e.id]) || null)}));
   const best = cols.map((c, k) => Math.max(...rows.map(r => r.v[k] ? r.v[k][m] : -Infinity)));
   const canInspect = B.resolution === 'benchmark' && d.id === 'bbbc021' && B.corr !== 'ctrl-mad';
@@ -180,7 +184,7 @@ function board() {
   rows.forEach(r => {
     let s = 0, n = 0;
     r.v.forEach((v, k) => { if (!v) return; s += 1 + rows.filter(q => q.v[k] && q.v[k][m] > v[m]).length; n++; });
-    r.rank = n ? s / n : Infinity;
+    r.rank = !partial && n ? s / n : Infinity;
   });
   rows.slice().sort((a, b) => a.rank - b.rank).forEach((r, i) => { r.pos = i + 1; });
 
@@ -199,7 +203,7 @@ function board() {
     th('rank', 'Mean rank', 'g1', ' rowspan="2"') + '</th></tr><tr>' +
     cols.map(c => th('t:' + c.t.id, esc(TASK_SHORT[c.t.id] || c.t.id), c.g1 ? 'g1' : '') + `<small>${fmtN(c.t.n)}</small></th>`).join('') + '</tr></thead><tbody>';
   for (const r of rows) {
-    h += `<tr><td><span class="rank">${r.pos}</span></td><td class="left name">${esc(r.e.label)}${r.e.kind === 'ours' ? '<span class="chip">ours</span>' : ''}<small>${esc(r.e.kind === 'ours' ? 'continued from DINOv3-B/16' : r.e.kind)}</small>${d.geometry?.[r.e.id] ? `<small class="geometry-label">${esc(d.geometry[r.e.id])}</small>` : ''}</td>`;
+    h += `<tr><td><span class="rank">${partial ? '–' : r.pos}</span></td><td class="left name">${esc(r.e.label)}${r.e.kind === 'ours' ? '<span class="chip">ours</span>' : ''}<small>${esc(r.e.kind === 'ours' ? 'continued from DINOv3-B/16' : r.e.kind)}</small>${d.geometry?.[r.e.id] ? `<small class="geometry-label">${esc(d.geometry[r.e.id])}</small>` : ''}</td>`;
     cols.forEach((c, k) => {
       const v = r.v[k], g = c.g1 ? ' g1' : '';
       const score = v?.[m].toFixed(4);
@@ -216,21 +220,22 @@ function board() {
 
   // Compare task winners within the chosen cohort and correction. Preserve ties at source precision.
   const highlights = [['moa', 'on mechanism of action'], ['cross-cell', 'across cell types'], ['cross-plate', 'across plates']];
-  const leaders = highlights.filter(([id]) => sc[id]).map(([id, label]) => {
+  const leaders = highlights.filter(([id]) => sc[id] && Object.keys(sc[id]).length).map(([id, label]) => {
     const k = cols.findIndex(c => c.t.id === id);
     const winners = rows.filter(r => r.v[k]?.[m] === best[k]).map(r => r.e);
     return {id, label, winners, score: best[k].toFixed(4)};
   });
-  $('#lb-finding').innerHTML = leaders.map(l =>
+  const status = partial ? `<span><strong>Partial results</strong> · ${fmtN(d.available)}/${fmtN(d.expected)} model-task scores verified at this scale.</span>` : '';
+  $('#lb-finding').innerHTML = status + (partial ? '' : leaders.map(l =>
     `<span><strong>${l.winners.map(e => esc(e.label)).join(' / ')}</strong> ${l.winners.length === 1 ? 'leads' : 'tie'} ${l.label} (${l.score} ${m ? 'Top-1' : 'mAP'}).</span>`
-  ).join('');
+  ).join(''));
   const inspect = $('#inspect');
   inspect.hidden = !canInspect || leaders[0]?.id !== 'moa';
   if (!inspect.hidden) {
     inspect.textContent = 'Inspect MoA matches ↓';
     inspect.onclick = () => openSample(leaders[0].winners[0].id, B.corr);
   }
-  const notes = ['Highlighted scores lead each task. Mean rank averages task ranks (lower is better). Numbers under task names count queries.'];
+  const notes = [partial ? 'Highlighted scores are the best available for each task. Mean rank will appear when the full dataset evaluation is complete. Numbers under task names count queries.' : 'Highlighted scores lead each task. Mean rank averages task ranks (lower is better). Numbers under task names count queries.'];
   if (canInspect) notes.push('Select an MoA score to inspect matches.');
   if (B.resolution === 'benchmark') {
     if ((d.recipes.dinov2 || '').includes('full')) notes.push('Images in this dataset are 512×512, smaller than the 518×518 DINOv2 tile, so DINOv2 takes the whole FoV here.');
@@ -268,7 +273,8 @@ function heat() {
   for (const original of G.datasets) {
     const d = resolvedDataset(original);
     const wells = B.resolution === 'benchmark' ? original.counts.wells : original.resolution?.wells;
-    h += `<tr class="group"><td colspan="${encs.length + 2}">${esc(DS_LABEL[original.id])}<small>${esc(original.cells.join(' · '))}${wells != null ? ` · ${fmtN(wells)} wells` : ''}</small></td></tr>`;
+    const partial = d && B.resolution !== 'benchmark' && !d.resolution.complete;
+    h += `<tr class="group"><td colspan="${encs.length + 2}">${esc(DS_LABEL[original.id])}<small>${esc(original.cells.join(' · '))}${wells != null ? ` · ${fmtN(wells)} wells` : ''}${partial ? ` · Partial ${fmtN(d.available)}/${fmtN(d.expected)} scores` : ''}</small></td></tr>`;
     if (!d) {
       h += `<tr><td class="left pending-resolution" colspan="${encs.length + 2}">Resolution evaluation in progress.</td></tr>`;
       continue;
