@@ -226,6 +226,8 @@ th[aria-sort="none"] .arrow { visibility: hidden; }
 .lb thead th { font-size: 0.72rem; letter-spacing: 0.02em; }
 .lb thead th[data-key^="t:"] { white-space: normal; min-width: 4.4rem; }
 .lb td.name small { margin-top: 0.05rem; }
+.lb td.name .geometry-label { color: var(--text-2); }
+.pending-resolution { color: var(--text-3); font-size: 0.84rem; }
 .lb thead th.fam { border-bottom: 0; padding-bottom: 0.1rem; font-weight: 600; font-size: .8rem; color: var(--text); text-transform: none; }
 .lb .g1 { border-left: 1px solid var(--rule-2); }
 .lb td.name { font-weight: 600; }

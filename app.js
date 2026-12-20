@@ -100,7 +100,14 @@ document.addEventListener('pointerleave', () => { gtip.hidden = true; });
 
 /* ---------------- coverage and datasets ---------------- */
 let G = null;
-const B = {ds: 'bbbc021', corr: 'ctrl-mad-zca', metric: 0, sort: 'rank', dir: 1};
+const B = {ds: 'bbbc021', corr: 'ctrl-mad-zca', metric: 0, resolution: 'benchmark', sort: 'rank', dir: 1};
+const RESOLUTIONS = [['benchmark', 'Benchmark'], ['cell', 'Single cell'], ['small', 'Small tile'], ['large', 'Larger tile'], ['full', 'Full FoV']];
+const resolvedDataset = d => {
+  if (B.resolution === 'benchmark') return d;
+  const scale = d.resolution?.scales[B.resolution];
+  return scale ? {...d, ...scale, tasks: d.resolution.tasks} : null;
+};
+const resolutionCoverage = () => `${G.datasets.filter(d => d.resolution).length}/${G.datasets.length} datasets have completed the resolution sweep.`;
 const dsTasks = d => d.tasks.slice().sort((a, b) => TASK_ORDER.indexOf(a.id) - TASK_ORDER.indexOf(b.id));
 
 function datasets() {
@@ -147,20 +154,28 @@ function datasets() {
 /* ---------------- leaderboard ---------------- */
 function cellTip(e, d, t, v) {
   const ch = B.metric ? t.chance_r1 : t.chance_ap, x = ch > 0 ? v[B.metric] / ch : 0;
-  return `<b>${esc(e.label)}</b><br>${esc(DS_LABEL[d.id])} · ${esc(TASK_LABEL[t.id] || t.id)}<br>mAP ${v[0].toFixed(4)} · Top-1 ${v[1].toFixed(4)}<br>chance ${ch.toPrecision(2)}` +
+  return `<b>${esc(e.label)}</b><br>${esc(DS_LABEL[d.id])} · ${esc(TASK_LABEL[t.id] || t.id)}${B.resolution !== 'benchmark' ? `<br>${esc(RESOLUTIONS.find(s => s[0] === B.resolution)[1])}` : ''}<br>mAP ${v[0].toFixed(4)} · Top-1 ${v[1].toFixed(4)}<br>chance ${ch.toPrecision(2)}` +
     (ch > 0 ? ` (× ${x.toFixed(x < 10 ? 1 : 0)})` : '') + `<br>${fmtN(t.n)} queries<br><span>${esc(d.recipes[e.id] || '')}</span>`;
 }
 const fmtChance = (c, dec) => c < 0.001 ? c.toExponential(0) : c.toFixed(dec);
 
 function board() {
-  const table = $('#lb-table'), d = G.datasets.find(x => x.id === B.ds), sc = d.scores[B.corr], m = B.metric;
+  const table = $('#lb-table'), original = G.datasets.find(x => x.id === B.ds), d = resolvedDataset(original), m = B.metric;
+  if (!d) {
+    table.innerHTML = '';
+    $('#lb-finding').textContent = `Resolution evaluation in progress for ${DS_LABEL[original.id]}.`;
+    $('#inspect').hidden = true;
+    $('#lb-note').textContent = resolutionCoverage() + ' Select Benchmark to view the original results.';
+    return;
+  }
+  const sc = d.scores[B.corr];
   const fams = FAMILY.map(f => [f[0], dsTasks(d).filter(t => f[1].includes(t.id))]).filter(f => f[1].length);
   const cols = fams.flatMap(f => f[1].map((t, k) => ({t, g1: k === 0})));
   const chance = t => m ? t.chance_r1 : t.chance_ap;
   const rows = G.encoders.filter(e => cols.some(c => sc[c.t.id] && sc[c.t.id][e.id]))
     .map(e => ({e, v: cols.map(c => (sc[c.t.id] && sc[c.t.id][e.id]) || null)}));
   const best = cols.map((c, k) => Math.max(...rows.map(r => r.v[k] ? r.v[k][m] : -Infinity)));
-  const canInspect = d.id === 'bbbc021' && B.corr !== 'ctrl-mad';
+  const canInspect = B.resolution === 'benchmark' && d.id === 'bbbc021' && B.corr !== 'ctrl-mad';
   // Mean rank: rank within each task (1 = best, ties share the better rank), averaged over this dataset's tasks.
   rows.forEach(r => {
     let s = 0, n = 0;
@@ -184,7 +199,7 @@ function board() {
     th('rank', 'Mean rank', 'g1', ' rowspan="2"') + '</th></tr><tr>' +
     cols.map(c => th('t:' + c.t.id, esc(TASK_SHORT[c.t.id] || c.t.id), c.g1 ? 'g1' : '') + `<small>${fmtN(c.t.n)}</small></th>`).join('') + '</tr></thead><tbody>';
   for (const r of rows) {
-    h += `<tr><td><span class="rank">${r.pos}</span></td><td class="left name">${esc(r.e.label)}${r.e.kind === 'ours' ? '<span class="chip">ours</span>' : ''}<small>${esc(r.e.kind === 'ours' ? 'continued from DINOv3-B/16' : r.e.kind)}</small></td>`;
+    h += `<tr><td><span class="rank">${r.pos}</span></td><td class="left name">${esc(r.e.label)}${r.e.kind === 'ours' ? '<span class="chip">ours</span>' : ''}<small>${esc(r.e.kind === 'ours' ? 'continued from DINOv3-B/16' : r.e.kind)}</small>${d.geometry?.[r.e.id] ? `<small class="geometry-label">${esc(d.geometry[r.e.id])}</small>` : ''}</td>`;
     cols.forEach((c, k) => {
       const v = r.v[k], g = c.g1 ? ' g1' : '';
       const score = v?.[m].toFixed(4);
@@ -217,7 +232,11 @@ function board() {
   }
   const notes = ['Highlighted scores lead each task. Mean rank averages task ranks (lower is better). Numbers under task names count queries.'];
   if (canInspect) notes.push('Select an MoA score to inspect matches.');
-  if ((d.recipes.dinov2 || '').includes('full')) notes.push('Images in this dataset are 512×512, smaller than the 518×518 DINOv2 tile, so DINOv2 takes the whole FoV here, unlike on the other datasets.');
+  if (B.resolution === 'benchmark') {
+    if ((d.recipes.dinov2 || '').includes('full')) notes.push('Images in this dataset are 512×512, smaller than the 518×518 DINOv2 tile, so DINOv2 takes the whole FoV here.');
+  } else {
+    notes.push(`The matched resolution cohort contains ${fmtN(d.resolution.fovs)} FoVs and ${fmtN(d.resolution.wells)} wells. All scales share these FoVs and wells.`, resolutionCoverage());
+  }
   $('#lb-note').textContent = notes.join(' ');
 }
 (function boardSort() {
@@ -246,9 +265,15 @@ function board() {
 function heat() {
   const m = B.metric, encs = G.encoders;
   let h = '<thead><tr><th class="left">Task</th>' + encs.map(e => `<th class="v">${esc(e.label).replace(' · ', '<br>')}</th>`).join('') + '<th class="v">Chance</th></tr></thead><tbody>';
-  for (const d of G.datasets) {
+  for (const original of G.datasets) {
+    const d = resolvedDataset(original);
+    const wells = B.resolution === 'benchmark' ? original.counts.wells : original.resolution?.wells;
+    h += `<tr class="group"><td colspan="${encs.length + 2}">${esc(DS_LABEL[original.id])}<small>${esc(original.cells.join(' · '))}${wells != null ? ` · ${fmtN(wells)} wells` : ''}</small></td></tr>`;
+    if (!d) {
+      h += `<tr><td class="left pending-resolution" colspan="${encs.length + 2}">Resolution evaluation in progress.</td></tr>`;
+      continue;
+    }
     const sc = d.scores[B.corr];
-    h += `<tr class="group"><td colspan="${encs.length + 2}">${esc(DS_LABEL[d.id])}<small>${esc(d.cells.join(' · '))} · ${fmtN(d.counts.wells)} wells</small></td></tr>`;
     for (const t of dsTasks(d)) {
       const ch = m ? t.chance_r1 : t.chance_ap, row = sc[t.id] || {};
       const mx = Math.max(...encs.map(e => row[e.id] ? row[e.id][m] : -Infinity)), dec = 4;
@@ -264,11 +289,14 @@ function heat() {
     }
   }
   $('#heat-table').innerHTML = h + '</tbody>';
+  $('#heat-note').textContent = 'Each row compares extractors on the same task and dataset. Shading runs from chance to the best score in that row. Chance varies across tasks. Hover over a score to see both metrics.' +
+    (B.resolution === 'benchmark' ? '' : ' ' + resolutionCoverage() + ' Scores at all resolution scales use the same cell-bearing FoVs and wells per dataset.');
 }
 
 /* ---------------- shared controls: dataset, correction, metric ---------------- */
 function controls() {
   $$('[data-set="ds"]').forEach(g => { g.innerHTML = G.datasets.map(d => `<button type="button" data-v="${esc(d.id)}">${esc(DS_LABEL[d.id])}</button>`).join(''); });
+  $$('[data-set="resolution"]').forEach(g => { g.innerHTML = RESOLUTIONS.map(([id,label]) => `<button type="button" data-v="${id}">${label}</button>`).join(''); });
   const sync = () => $$('[data-set] button').forEach(b => b.setAttribute('aria-pressed', String(String(B[b.parentNode.dataset.set]) === b.dataset.v)));
   $$('[data-set]').forEach(g => g.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;

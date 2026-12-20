@@ -167,6 +167,7 @@
     <div class="panel" role="tabpanel" id="panel-board" aria-labelledby="tab-board">
       <div class="filters">
         <span class="field">Dataset <span class="seg" role="group" aria-label="Dataset" data-set="ds"></span></span>
+        <span class="field resolution-field">Resolution <span class="seg" role="group" aria-label="Resolution" data-set="resolution"></span></span>
         <span class="field">Correction <span class="seg" role="group" aria-label="Correction" data-set="corr">
           <button type="button" data-v="raw">Raw</button><button type="button" data-v="ctrl-mad">CTRL MAD</button><button type="button" data-v="ctrl-mad-zca">CTRL MAD + ZCA</button></span></span>
         <span class="field">Metric <span class="seg" role="group" aria-label="Metric" data-set="metric">
@@ -184,6 +185,7 @@
 
     <div class="panel" role="tabpanel" id="panel-task" aria-labelledby="tab-task" hidden>
       <div class="filters">
+        <span class="field resolution-field">Resolution <span class="seg" role="group" aria-label="Resolution" data-set="resolution"></span></span>
         <span class="field">Correction <span class="seg" role="group" aria-label="Correction" data-set="corr">
           <button type="button" data-v="raw">Raw</button><button type="button" data-v="ctrl-mad">CTRL MAD</button><button type="button" data-v="ctrl-mad-zca">CTRL MAD + ZCA</button></span></span>
         <span class="field">Metric <span class="seg" role="group" aria-label="Metric" data-set="metric">
@@ -193,7 +195,7 @@
         <table id="heat-table" class="heat"></table>
       </div>
       <div class="heat-legend"><span>chance</span><span class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>best in row</span></div>
-      <p class="note">Each row compares extractors on the same task and dataset. Shading runs from chance to the best score in that row. Chance varies across tasks. Hover over a score to see both metrics.</p>
+      <p class="note" id="heat-note">Each row compares extractors on the same task and dataset. Shading runs from chance to the best score in that row. Chance varies across tasks. Hover over a score to see both metrics.</p>
     </div>
 
 
@@ -206,9 +208,11 @@
           <p>Replicate tasks look for the same treatment across experimental conditions. Activity tests retrieval against controls. Cross-dose retrieval matches a compound across concentrations. Mechanism of action (MoA) and target tasks exclude the query compound.</p></div>
         <div><h3>Scores and correction</h3>
           <p>Top-1 measures how often the first match is correct. Mean average precision (mAP) rewards ranking all correct matches near the top. Compare raw profiles with control-based scaling (CTRL MAD) and optional whitening (ZCA).</p></div>
+        <div><h3>Resolution sweep</h3>
+          <p>Vary the encoder's spatial context at native pixel scale, from up to 32 sampled native cell-centered crops per FoV through larger tiles to the entire field of view. Resolution comparisons use the same cell-bearing FoVs and wells at all scales. The Benchmark option uses the original evaluation cohort.</p></div>
       </div>
     </details>
-    <p class="note">CellBench covers all available fields of view. There is no held-out test split. CellJEPAv2 continued pretraining on JUMP-Lite; MAE-B/16 and iTPN-B/16 were pretrained on JUMP and require five-channel Cell Painting inputs (JUMP-Lite and BBBC022).</p>
+    <p class="note">The original CellBench benchmark covers all available fields of view. There is no held-out test split. CellJEPAv2 continued pretraining on JUMP-Lite; MAE-B/16 and iTPN-B/16 were pretrained on JUMP and require five-channel Cell Painting inputs (JUMP-Lite and BBBC022).</p>
   </div>
 </section>
 
