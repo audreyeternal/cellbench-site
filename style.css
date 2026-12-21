@@ -243,6 +243,48 @@ th[aria-sort="none"] .arrow { visibility: hidden; }
 .lb td.best { font-weight: 700; background: var(--bg-2); }
 .lb td.v { cursor: default; }
 .lb tfoot td { color: var(--text-3); border-bottom: 0; }
+.lb td.trend-cell { vertical-align: middle; padding: 0.25rem 0.45rem; }
+.trend-na { color: var(--text-3); }
+.trend-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.4rem;
+  background: none; color: var(--text-2); border: 1px solid transparent; border-radius: 2px; font: inherit;
+}
+.trend-btn:hover, .trend-btn.open { color: var(--text); border-color: var(--rule); background: var(--bg); }
+.trend-btn.open { border-color: var(--text); }
+.trend-btn .spark { display: block; overflow: visible; }
+.trend-btn .chev { font-size: 0.7rem; color: var(--text-3); line-height: 1; }
+.lb tr.curve-row:hover { background: none; }
+.lb td.curve-cell { padding: 0; white-space: normal; text-align: left; background: var(--bg-2); border-bottom: 1px solid var(--rule); }
+.curve-panel { padding: 0.9rem 1rem 1rem; }
+.curve-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem;
+  margin-bottom: 0.75rem; font-size: 0.84rem; color: var(--text);
+}
+.curve-head strong { font-weight: 600; }
+.curve-head small { display: block; margin-top: 0.12rem; font-size: 0.74rem; color: var(--text-3); }
+.curve-actions { display: inline-flex; align-items: center; gap: 0.55rem; font-size: 0.76rem; }
+.curve-actions .seg button { padding: 0.24rem 0.5rem; }
+.curve-close {
+  background: none; border: 1px solid var(--rule); border-radius: 2px; color: var(--text-2);
+  font: inherit; font-size: 1rem; line-height: 1; padding: 0.16rem 0.45rem;
+}
+.curve-close:hover { color: var(--text); border-color: var(--text); }
+.curve-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 0.65rem; }
+.curve-card {
+  background: var(--bg); border: 1px solid var(--rule-2); border-radius: 2px;
+  padding: 0.45rem 0.55rem 0.35rem; min-width: 0;
+}
+.curve-card.mean { border-color: var(--rule); }
+.curve-card-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 0.4rem;
+  margin-bottom: 0.2rem; font-size: 0.74rem; line-height: 1.25;
+}
+.curve-title { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.curve-peak { color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.curve-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.curve-svg .grid { stroke: var(--rule-2); stroke-width: 1; }
+.curve-svg text { fill: var(--text-3); font-size: 9px; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+.curve-hit { cursor: pointer; }
 
 /* by task: all datasets, single-hue cells */
 .heat th.v { text-transform: none; letter-spacing: 0; min-width: 5.6rem; white-space: nowrap; }

@@ -100,7 +100,8 @@ document.addEventListener('pointerleave', () => { gtip.hidden = true; });
 
 /* ---------------- coverage and datasets ---------------- */
 let G = null;
-const B = {ds: 'bbbc021', corr: 'ctrl-mad-zca', metric: 0, resolution: 'benchmark', sort: 'rank', dir: 1};
+const CORR_LABEL = {raw: 'Raw', 'ctrl-mad': 'CTRL MAD', 'ctrl-mad-zca': 'CTRL MAD + ZCA'};
+const B = {ds: 'bbbc021', corr: 'ctrl-mad-zca', metric: 0, resolution: 'benchmark', sort: 'rank', dir: 1, open: new Set(), curveAll: false};
 const RESOLUTIONS = [
   ['benchmark', 'Benchmark', 'best scale'],
   ['cell', 'Single cell', 'native crop'],
@@ -108,6 +109,7 @@ const RESOLUTIONS = [
   ['large', 'Larger tile', '448 / 512 px'],
   ['full', 'Full FoV', 'whole image'],
 ];
+const CURVE_SCALES = [['cell', 'Cell'], ['small', 'Small'], ['large', 'Larger'], ['full', 'Full']];
 const SCALE_ORDER = ['full', 'large', 'small', 'cell'];
 const SCALE_LABEL = Object.fromEntries(RESOLUTIONS.map(([id, label]) => [id, label]));
 const bestScaleDataset = d => {
@@ -203,6 +205,125 @@ function cellTip(e, d, t, v) {
     (ch > 0 ? ` (× ${x.toFixed(x < 10 ? 1 : 0)})` : '') + `<br>${fmtN(t.n)} queries<br><span>${esc(d.recipes[e.id] || '')}</span>`;
 }
 const fmtChance = (c, dec) => c < 0.001 ? c.toExponential(0) : c.toFixed(dec);
+const fmtTick = (v, span) => span < 0.015 ? v.toFixed(4) : span < 0.2 ? v.toFixed(3) : v.toFixed(2);
+
+function scaleMeanSeries(res, eid, corr, m) {
+  const tasks = res.tasks;
+  return CURVE_SCALES.map(([s, short]) => {
+    const sc = res.scales[s]?.scores?.[corr];
+    if (!sc) return {s, short, val: null, both: null, geo: ''};
+    let s0 = 0, s1 = 0, n = 0;
+    for (const t of tasks) {
+      const v = sc[t.id]?.[eid];
+      if (v) { s0 += v[0]; s1 += v[1]; n++; }
+    }
+    const both = n ? [s0 / n, s1 / n] : null;
+    return {s, short, val: both ? both[m] : null, both, geo: res.scales[s]?.geometry?.[eid] || ''};
+  });
+}
+
+function rowSparkline(d, e) {
+  const pts = scaleMeanSeries(d.resolution, e.id, B.corr, B.metric);
+  const valid = pts.filter(p => p.val != null);
+  if (valid.length < 2) return '<span class="trend-na" title="Single full-FoV reference only">–</span>';
+  const vals = valid.map(p => p.val);
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = Math.max(hi - lo, 1e-4);
+  const xOf = i => (6 + i * 18.67).toFixed(1);
+  const yOf = v => (4 + (1 - (v - lo) / span) * 14).toFixed(1);
+  const poly = pts.map((p, i) => p.val != null ? `${xOf(i)},${yOf(p.val)}` : null).filter(Boolean).join(' ');
+  const pick = d.pickedScale[e.id];
+  const dots = pts.map((p, i) => p.val == null ? '' : p.s === pick
+    ? `<circle cx="${xOf(i)}" cy="${yOf(p.val)}" r="2.7" fill="currentColor"/>`
+    : `<circle cx="${xOf(i)}" cy="${yOf(p.val)}" r="1.6" fill="var(--bg)" stroke="currentColor" stroke-width="1.3"/>`).join('');
+  const open = B.open.has(e.id);
+  const metricName = B.metric ? 'Top-1' : 'mAP';
+  const tip = `<b>${esc(e.label)}</b> · Mean ${metricName} across scales<br>` +
+    pts.map(p => `${p.short}: ${p.val != null ? p.val.toFixed(4) : '–'}${p.s === pick ? ' ★' : ''}`).join('<br>') +
+    `<br><span>Click to ${open ? 'hide' : 'expand'} per-task curves</span>`;
+  return `<button type="button" class="trend-btn${open ? ' open' : ''}" data-curve="${esc(e.id)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} resolution curves for ${esc(e.label)}" data-tip="${esc(tip)}">` +
+    `<svg class="spark" viewBox="0 0 68 22" width="68" height="22" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="${poly}"/>${dots}</svg>` +
+    `<span class="chev" aria-hidden="true">${open ? '▾' : '▸'}</span></button>`;
+}
+
+function miniCurveCard(title, sub, pts, others, cpVal, encoderLabel, metricName, isMean) {
+  const valid = pts.filter(p => p.val != null);
+  if (!valid.length) return '';
+  const allVals = valid.map(p => p.val);
+  if (B.curveAll) {
+    for (const o of others) for (const p of o.pts) if (p.val != null) allVals.push(p.val);
+    if (cpVal != null) allVals.push(cpVal);
+  }
+  const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+  const rawSpan = maxV - minV;
+  const pad = Math.max(rawSpan * 0.16, 0.002);
+  let lo = Math.max(0, minV - pad), hi = Math.min(1, maxV + pad);
+  if (hi - lo < 0.002) { const mid = (lo + hi) / 2; lo = Math.max(0, mid - 0.001); hi = Math.min(1, mid + 0.001); }
+  const span = hi - lo;
+  const xOf = i => 48 + i * 52;
+  const yOf = v => 12 + (1 - (v - lo) / span) * 62;
+  const peak = Math.max(...valid.map(p => p.val));
+  const peakPt = valid.find(p => p.val >= peak - 1e-12);
+  const poly = pts.map((p, i) => p.val != null ? `${xOf(i)},${yOf(p.val).toFixed(1)}` : null).filter(Boolean).join(' ');
+  const bgLines = B.curveAll ? others.map(o => {
+    const op = o.pts.map((p, i) => p.val != null ? `${xOf(i)},${yOf(p.val).toFixed(1)}` : null).filter(Boolean).join(' ');
+    return op ? `<polyline fill="none" stroke="var(--text-3)" stroke-opacity="0.28" stroke-width="1.15" stroke-linejoin="round" points="${op}"/>` : '';
+  }).join('') : '';
+  const cpLine = B.curveAll && cpVal != null
+    ? `<line x1="44" x2="208" y1="${yOf(cpVal).toFixed(1)}" y2="${yOf(cpVal).toFixed(1)}" stroke="var(--text-3)" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2.5 2.5"/>` : '';
+  const dots = pts.map((p, i) => {
+    if (p.val == null) return '';
+    const cx = xOf(i), cy = yOf(p.val).toFixed(1), isPeak = p.val >= peak - 1e-9;
+    const tip = `<b>${esc(encoderLabel)}</b><br>${esc(title)} · ${esc(SCALE_LABEL[p.s])}` +
+      (p.geo ? `<br><span>${esc(p.geo)}</span>` : '') +
+      `<br>mAP ${p.both[0].toFixed(4)} · Top-1 ${p.both[1].toFixed(4)}`;
+    return (isPeak
+      ? `<circle cx="${cx}" cy="${cy}" r="3.6" fill="var(--text)"/>`
+      : `<circle cx="${cx}" cy="${cy}" r="2.6" fill="var(--bg)" stroke="var(--text)" stroke-width="1.6"/>`) +
+      `<circle cx="${cx}" cy="${cy}" r="11" fill="transparent" class="curve-hit" data-tip="${esc(tip)}"/>`;
+  }).join('');
+  const xLabels = CURVE_SCALES.map(([, short], i) => `<text x="${xOf(i)}" y="92" text-anchor="middle">${short}</text>`).join('');
+  return `<div class="curve-card${isMean ? ' mean' : ''}">` +
+    `<div class="curve-card-head"><span class="curve-title" title="${esc(title)}">${esc(sub || title)}</span>` +
+    `<span class="curve-peak">${esc(peakPt.short)} · ${peak.toFixed(4)}</span></div>` +
+    `<svg class="curve-svg" viewBox="0 0 220 98" role="img" aria-label="${esc(encoderLabel)} ${esc(title)} ${metricName} across resolutions">` +
+    `<line x1="44" x2="208" y1="12" y2="12" class="grid"/><line x1="44" x2="208" y1="43" y2="43" class="grid"/><line x1="44" x2="208" y1="74" y2="74" class="grid"/>` +
+    `<text x="39" y="15" text-anchor="end">${fmtTick(hi, span)}</text><text x="39" y="77" text-anchor="end">${fmtTick(lo, span)}</text>` +
+    `${cpLine}${bgLines}<polyline fill="none" stroke="var(--text)" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" points="${poly}"/>${dots}${xLabels}</svg></div>`;
+}
+
+function curveDrawer(d, e, rows, colSpan) {
+  const res = d.resolution, corr = B.corr, m = B.metric, metricName = m ? 'Top-1' : 'mAP';
+  const tasks = dsTasks(d);
+  const peerEncs = rows.map(r => r.e).filter(o => o.id !== e.id && o.id !== 'cellprofiler');
+  const meanPts = scaleMeanSeries(res, e.id, corr, m);
+  const meanPeers = peerEncs.map(o => ({id: o.id, pts: scaleMeanSeries(res, o.id, corr, m)}));
+  const cpMean = scaleMeanSeries(res, 'cellprofiler', corr, m).find(p => p.val != null)?.val ?? null;
+  const geoChain = CURVE_SCALES.map(([s]) => res.scales[s]?.geometry?.[e.id]).filter(Boolean).join(' → ');
+  const cards = [miniCurveCard(`Mean (${tasks.length} tasks)`, `Mean (${tasks.length} tasks)`, meanPts, meanPeers, cpMean, e.label, metricName, true)];
+  for (const t of tasks) {
+    const taskPts = CURVE_SCALES.map(([s, short]) => {
+      const both = res.scales[s]?.scores?.[corr]?.[t.id]?.[e.id] || null;
+      return {s, short, val: both ? both[m] : null, both, geo: res.scales[s]?.geometry?.[e.id] || ''};
+    });
+    const taskPeers = peerEncs.map(o => ({
+      id: o.id,
+      pts: CURVE_SCALES.map(([s, short]) => {
+        const both = res.scales[s]?.scores?.[corr]?.[t.id]?.[o.id] || null;
+        return {s, short, val: both ? both[m] : null, both};
+      })
+    }));
+    const cpTask = res.scales.full?.scores?.[corr]?.[t.id]?.cellprofiler?.[m] ?? null;
+    cards.push(miniCurveCard(TASK_LABEL[t.id] || t.id, TASK_SHORT[t.id] || t.id, taskPts, taskPeers, cpTask, e.label, metricName, false));
+  }
+  return `<tr class="curve-row"><td class="curve-cell" colspan="${colSpan}"><div class="curve-panel">` +
+    `<div class="curve-head"><div><strong>${esc(e.label)}</strong> · Resolution trend (${metricName}, ${esc(CORR_LABEL[corr] || corr)})` +
+    `<small>${esc(geoChain)}${B.curveAll ? ' · Faint lines: other neural models; dashed: CellProfiler' : ''}</small></div>` +
+    `<div class="curve-actions"><span class="seg" role="group" aria-label="Curve comparison">` +
+    `<button type="button" data-curve-mode="0" aria-pressed="${!B.curveAll}">Model only</button>` +
+    `<button type="button" data-curve-mode="1" aria-pressed="${B.curveAll}">vs. all models</button></span>` +
+    `<button type="button" class="curve-close" data-curve="${esc(e.id)}" aria-label="Close resolution curves for ${esc(e.label)}">×</button></div></div>` +
+    `<div class="curve-grid">${cards.join('')}</div></div></td></tr>`;
+}
 
 function board() {
   const table = $('#lb-table'), original = G.datasets.find(x => x.id === B.ds), d = resolvedDataset(original), m = B.metric;
@@ -239,9 +360,12 @@ function board() {
     return `<th tabindex="0" data-key="${k}" class="${cls || ''}" aria-sort="${on ? (B.dir > 0 ? 'ascending' : 'descending') : 'none'}"${extra || ''}>` +
       `${label} <span class="arrow">${on ? (B.dir > 0 ? '↑' : '↓') : '↓'}</span>`;
   };
+  const showTrend = Boolean(d.bestScale);
+  const colSpan = cols.length + 3 + (showTrend ? 1 : 0);
   let h = '<thead><tr><th rowspan="2">#</th>' + th('name', 'Extractor', 'left', ' rowspan="2"') + '</th>' +
     fams.map(f => `<th class="fam g1" colspan="${f[1].length}">${f[0]}</th>`).join('') +
-    th('rank', 'Mean rank', 'g1', ' rowspan="2"') + '</th></tr><tr>' +
+    th('rank', 'Mean rank', 'g1', ' rowspan="2"') + '</th>' +
+    (showTrend ? '<th class="g1 trend-col" rowspan="2">Trend<small>4 scales</small></th>' : '') + '</tr><tr>' +
     cols.map(c => th('t:' + c.t.id, esc(TASK_SHORT[c.t.id] || c.t.id), c.g1 ? 'g1' : '') + `<small>${fmtN(c.t.n)}</small></th>`).join('') + '</tr></thead><tbody>';
   for (const r of rows) {
     h += `<tr><td><span class="rank">${partial ? '–' : r.pos}</span></td><td class="left name">${esc(r.e.label)}${r.e.kind === 'ours' ? '<span class="chip">ours</span>' : ''}<small>${esc(r.e.kind === 'ours' ? 'continued from DINOv3-B/16' : r.e.kind)}</small>${d.geometry?.[r.e.id] ? `<small class="geometry-label">${esc(d.geometry[r.e.id])}</small>` : ''}</td>`;
@@ -253,10 +377,14 @@ function board() {
         : score;
       h += v ? `<td class="v${g}${v[m] >= best[k] - 1e-9 ? ' best' : ''}" data-tip="${esc(cellTip(r.e, d, c.t, v))}">${value}</td>` : `<td class="v${g}">–</td>`;
     });
-    h += `<td class="g1">${isFinite(r.rank) ? r.rank.toFixed(1) : '–'}</td></tr>`;
+    h += `<td class="g1">${isFinite(r.rank) ? r.rank.toFixed(1) : '–'}</td>`;
+    if (showTrend) h += `<td class="g1 trend-cell">${rowSparkline(d, r.e)}</td>`;
+    h += '</tr>';
+    if (showTrend && B.open.has(r.e.id) && r.e.id !== 'cellprofiler') h += curveDrawer(d, r.e, rows, colSpan);
   }
   h += '</tbody><tfoot><tr><td></td><td class="left">Chance</td>' +
-    cols.map((c, k) => `<td class="${c.g1 ? 'g1' : ''}">${fmtChance(chance(c.t), 4)}</td>`).join('') + '<td class="g1"></td></tr></tfoot>';
+    cols.map((c, k) => `<td class="${c.g1 ? 'g1' : ''}">${fmtChance(chance(c.t), 4)}</td>`).join('') + '<td class="g1"></td>' +
+    (showTrend ? '<td class="g1"></td>' : '') + '</tr></tfoot>';
   table.innerHTML = h;
 
   // Compare task winners within the chosen cohort and correction. Preserve ties at source precision.
@@ -279,7 +407,7 @@ function board() {
   const notes = [partial ? 'Highlighted scores are the best available for each task. Mean rank will appear when the full dataset evaluation is complete. Numbers under task names count queries.' : 'Highlighted scores lead each task. Mean rank averages task ranks (lower is better). Numbers under task names count queries.'];
   if (canInspect) notes.push('Select an MoA score to inspect matches.');
   if (d.bestScale) {
-    notes.push(`Benchmark shows each model's best single resolution scale on this dataset (by mean ${m ? 'Top-1' : 'mAP'} across tasks); the chosen geometry is shown under each model name.`,
+    notes.push(`Benchmark shows each model's best single resolution scale on this dataset (by mean ${m ? 'Top-1' : 'mAP'} across tasks); click any Trend sparkline to expand per-task curves.`,
       `The matched resolution cohort contains ${fmtN(d.resolution.fovs)} FoVs and ${fmtN(d.resolution.wells)} wells.`, resolutionCoverage());
   } else if (d.bestScaleFallback) {
     notes.push(`Resolution sweep is in progress for ${DS_LABEL[d.id]}; showing the original benchmark results until all scales complete.`);
@@ -297,6 +425,20 @@ function board() {
     const again = $(`th[data-key="${k}"]`, table); if (again && document.activeElement === document.body) again.focus({preventScroll: true});
   }
   table.addEventListener('click', e => {
+    const curveBtn = e.target.closest('[data-curve]');
+    if (curveBtn) {
+      const id = curveBtn.dataset.curve;
+      if (B.open.has(id)) B.open.delete(id); else B.open.add(id);
+      gtip.hidden = true;
+      board();
+      return;
+    }
+    const modeBtn = e.target.closest('[data-curve-mode]');
+    if (modeBtn) {
+      B.curveAll = modeBtn.dataset.curveMode === '1';
+      board();
+      return;
+    }
     const th = e.target.closest('th[data-key]');
     if (th) toggle(th.dataset.key);
     const link = e.target.closest('[data-extractor]');
