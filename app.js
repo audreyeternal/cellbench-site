@@ -101,9 +101,47 @@ document.addEventListener('pointerleave', () => { gtip.hidden = true; });
 /* ---------------- coverage and datasets ---------------- */
 let G = null;
 const B = {ds: 'bbbc021', corr: 'ctrl-mad-zca', metric: 0, resolution: 'benchmark', sort: 'rank', dir: 1};
-const RESOLUTIONS = [['benchmark', 'Benchmark'], ['cell', 'Single cell'], ['small', 'Small tile'], ['large', 'Larger tile'], ['full', 'Full FoV']];
+const RESOLUTIONS = [
+  ['benchmark', 'Benchmark', 'best scale'],
+  ['cell', 'Single cell', 'native crop'],
+  ['small', 'Small tile', '224 / 256 px'],
+  ['large', 'Larger tile', '448 / 512 px'],
+  ['full', 'Full FoV', 'whole image'],
+];
+const SCALE_ORDER = ['full', 'large', 'small', 'cell'];
+const SCALE_LABEL = Object.fromEntries(RESOLUTIONS.map(([id, label]) => [id, label]));
+const bestScaleDataset = d => {
+  const res = d.resolution;
+  if (!res || !res.complete) return {...d, bestScaleFallback: true};
+  const corr = B.corr, m = B.metric, tasks = res.tasks;
+  const scores = {[corr]: Object.fromEntries(tasks.map(t => [t.id, {}]))};
+  const geometry = {}, recipes = {}, pickedScale = {};
+  for (const e of G.encoders) {
+    let bestS = null, bestAvg = -Infinity;
+    for (const s of SCALE_ORDER) {
+      const sc = res.scales[s]?.scores?.[corr];
+      if (!sc) continue;
+      let sum = 0, count = 0;
+      for (const t of tasks) {
+        const v = sc[t.id]?.[e.id];
+        if (v) { sum += v[m]; count++; }
+      }
+      if (count && sum / count > bestAvg + 1e-12) { bestAvg = sum / count; bestS = s; }
+    }
+    if (!bestS) continue;
+    const src = res.scales[bestS];
+    pickedScale[e.id] = bestS;
+    geometry[e.id] = src.geometry?.[e.id] || '';
+    recipes[e.id] = src.recipes?.[e.id] || '';
+    for (const t of tasks) {
+      const v = src.scores[corr][t.id]?.[e.id];
+      if (v) scores[corr][t.id][e.id] = v;
+    }
+  }
+  return {...d, scores, geometry, recipes, pickedScale, tasks, resolution: res, bestScale: true};
+};
 const resolvedDataset = d => {
-  if (B.resolution === 'benchmark') return d;
+  if (B.resolution === 'benchmark') return bestScaleDataset(d);
   const scale = d.resolution?.scales[B.resolution];
   return scale ? {...d, ...scale, tasks: d.resolution.tasks} : null;
 };
@@ -158,7 +196,10 @@ function datasets() {
 /* ---------------- leaderboard ---------------- */
 function cellTip(e, d, t, v) {
   const ch = B.metric ? t.chance_r1 : t.chance_ap, x = ch > 0 ? v[B.metric] / ch : 0;
-  return `<b>${esc(e.label)}</b><br>${esc(DS_LABEL[d.id])} · ${esc(TASK_LABEL[t.id] || t.id)}${B.resolution !== 'benchmark' ? `<br>${esc(RESOLUTIONS.find(s => s[0] === B.resolution)[1])}` : ''}<br>mAP ${v[0].toFixed(4)} · Top-1 ${v[1].toFixed(4)}<br>chance ${ch.toPrecision(2)}` +
+  const scaleLine = d.bestScale
+    ? `<br>Best scale · ${esc(SCALE_LABEL[d.pickedScale[e.id]] || '')}`
+    : B.resolution !== 'benchmark' ? `<br>${esc(SCALE_LABEL[B.resolution] || '')}` : '';
+  return `<b>${esc(e.label)}</b><br>${esc(DS_LABEL[d.id])} · ${esc(TASK_LABEL[t.id] || t.id)}${scaleLine}<br>mAP ${v[0].toFixed(4)} · Top-1 ${v[1].toFixed(4)}<br>chance ${ch.toPrecision(2)}` +
     (ch > 0 ? ` (× ${x.toFixed(x < 10 ? 1 : 0)})` : '') + `<br>${fmtN(t.n)} queries<br><span>${esc(d.recipes[e.id] || '')}</span>`;
 }
 const fmtChance = (c, dec) => c < 0.001 ? c.toExponential(0) : c.toFixed(dec);
@@ -237,7 +278,11 @@ function board() {
   }
   const notes = [partial ? 'Highlighted scores are the best available for each task. Mean rank will appear when the full dataset evaluation is complete. Numbers under task names count queries.' : 'Highlighted scores lead each task. Mean rank averages task ranks (lower is better). Numbers under task names count queries.'];
   if (canInspect) notes.push('Select an MoA score to inspect matches.');
-  if (B.resolution === 'benchmark') {
+  if (d.bestScale) {
+    notes.push(`Benchmark shows each model's best single resolution scale on this dataset (by mean ${m ? 'Top-1' : 'mAP'} across tasks); the chosen geometry is shown under each model name.`,
+      `The matched resolution cohort contains ${fmtN(d.resolution.fovs)} FoVs and ${fmtN(d.resolution.wells)} wells.`, resolutionCoverage());
+  } else if (d.bestScaleFallback) {
+    notes.push(`Resolution sweep is in progress for ${DS_LABEL[d.id]}; showing the original benchmark results until all scales complete.`);
     if ((d.recipes.dinov2 || '').includes('full')) notes.push('Images in this dataset are 512×512, smaller than the 518×518 DINOv2 tile, so DINOv2 takes the whole FoV here.');
   } else {
     notes.push(`The matched resolution cohort contains ${fmtN(d.resolution.fovs)} FoVs and ${fmtN(d.resolution.wells)} wells. All scales share these FoVs and wells.`, resolutionCoverage());
@@ -272,9 +317,9 @@ function heat() {
   let h = '<thead><tr><th class="left">Task</th>' + encs.map(e => `<th class="v">${esc(e.label).replace(' · ', '<br>')}</th>`).join('') + '<th class="v">Chance</th></tr></thead><tbody>';
   for (const original of G.datasets) {
     const d = resolvedDataset(original);
-    const wells = B.resolution === 'benchmark' ? original.counts.wells : original.resolution?.wells;
+    const wells = d?.bestScale ? d.resolution.wells : B.resolution === 'benchmark' ? original.counts.wells : original.resolution?.wells;
     const partial = d && B.resolution !== 'benchmark' && !d.resolution.complete;
-    h += `<tr class="group"><td colspan="${encs.length + 2}">${esc(DS_LABEL[original.id])}<small>${esc(original.cells.join(' · '))}${wells != null ? ` · ${fmtN(wells)} wells` : ''}${partial ? ` · Partial ${fmtN(d.available)}/${fmtN(d.expected)} scores` : ''}</small></td></tr>`;
+    h += `<tr class="group"><td colspan="${encs.length + 2}">${esc(DS_LABEL[original.id])}<small>${esc(original.cells.join(' · '))}${wells != null ? ` · ${fmtN(wells)} wells` : ''}${d?.bestScaleFallback ? ' · Original benchmark (resolution sweep in progress)' : ''}${partial ? ` · Partial ${fmtN(d.available)}/${fmtN(d.expected)} scores` : ''}</small></td></tr>`;
     if (!d) {
       h += `<tr><td class="left pending-resolution" colspan="${encs.length + 2}">Resolution evaluation in progress.</td></tr>`;
       continue;
@@ -296,13 +341,17 @@ function heat() {
   }
   $('#heat-table').innerHTML = h + '</tbody>';
   $('#heat-note').textContent = 'Each row compares extractors on the same task and dataset. Shading runs from chance to the best score in that row. Chance varies across tasks. Hover over a score to see both metrics.' +
-    (B.resolution === 'benchmark' ? '' : ' ' + resolutionCoverage() + ' Scores at all resolution scales use the same cell-bearing FoVs and wells per dataset.');
+    (B.resolution === 'benchmark'
+      ? ` For datasets with a completed resolution sweep, Benchmark shows each extractor's best single resolution scale (by mean ${m ? 'Top-1' : 'mAP'} across tasks); unfinished datasets fall back to the original benchmark.`
+      : ' ' + resolutionCoverage() + ' Scores at all resolution scales use the same cell-bearing FoVs and wells per dataset.');
 }
 
 /* ---------------- shared controls: dataset, correction, metric ---------------- */
 function controls() {
   $$('[data-set="ds"]').forEach(g => { g.innerHTML = G.datasets.map(d => `<button type="button" data-v="${esc(d.id)}">${esc(DS_LABEL[d.id])}</button>`).join(''); });
-  $$('[data-set="resolution"]').forEach(g => { g.innerHTML = RESOLUTIONS.map(([id,label]) => `<button type="button" data-v="${id}">${label}</button>`).join(''); });
+  $$('[data-set="resolution"]').forEach(g => {
+    g.innerHTML = RESOLUTIONS.map(([id, label, sub]) => `<button type="button" data-v="${id}">${label}${sub ? `<small>${sub}</small>` : ''}</button>`).join('');
+  });
   const sync = () => $$('[data-set] button').forEach(b => b.setAttribute('aria-pressed', String(String(B[b.parentNode.dataset.set]) === b.dataset.v)));
   $$('[data-set]').forEach(g => g.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;

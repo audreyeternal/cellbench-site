@@ -189,11 +189,20 @@ summary::marker { color: var(--text-3); }
   border: 1px solid var(--rule); border-radius: 2px; padding: 0.37rem 0.4rem; max-width: 100%;
 }
 
-.seg { display: inline-flex; flex-wrap: wrap; }
+.seg { display: inline-flex; flex-wrap: wrap; align-items: stretch; }
 .seg button {
   font: inherit; color: var(--text-2); background: var(--bg); cursor: pointer;
   border: 1px solid var(--rule); margin-left: -1px; padding: 0.37rem 0.55rem;
 }
+[data-set="resolution"] button {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  line-height: 1.2; padding: 0.3rem 0.6rem;
+}
+[data-set="resolution"] button small {
+  display: block; font-size: 0.66rem; font-weight: 400; color: var(--text-3);
+  margin-top: 0.1rem; white-space: nowrap;
+}
+[data-set="resolution"] button[aria-pressed="true"] small { color: inherit; opacity: 0.72; }
 .seg button:first-child { margin-left: 0; border-radius: 2px 0 0 2px; }
 .seg button:last-child { border-radius: 0 2px 2px 0; }
 .seg button:hover { color: var(--text); }
@@ -401,6 +410,8 @@ table.facts td { color: var(--text); }
   .filters > .field { flex-direction: column; align-items: start; gap: 0.27rem; }
   .seg { gap: 0.25rem 0; }
   [data-set="ds"] button { font-size: 0.75rem; padding-inline: 0.44rem; }
+  [data-set="resolution"] button { font-size: 0.75rem; padding: 0.26rem 0.44rem; }
+  [data-set="resolution"] button small { font-size: 0.62rem; }
   .filters { gap: 0.85rem; }
   .filters select { min-width: 0; }
   .lb td.name, .lb th.left, .lb tfoot .left { position: sticky; left: 0; background: var(--bg); box-shadow: 1px 0 var(--rule); }

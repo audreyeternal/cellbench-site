@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CellBench &amp; CellViewer | Image-based profiling</title>
 <meta name="description" content="Compare nine feature extractors across five microscopy datasets and eleven retrieval tasks in CellBench. Explore the images, profiles and retrieved wells in CellViewer.">
-<link rel="stylesheet" href="style.css?v=resolution-20261220-rxrx3-partial">
+<link rel="stylesheet" href="style.css?v=resolution-20261221-best-scale">
 </head>
 <body>
 
@@ -209,7 +209,7 @@
         <div><h3>Scores and correction</h3>
           <p>Top-1 measures how often the first match is correct. Mean average precision (mAP) rewards ranking all correct matches near the top. Compare raw profiles with control-based scaling (CTRL MAD) and optional whitening (ZCA).</p></div>
         <div><h3>Resolution sweep</h3>
-          <p>Vary the encoder's spatial context at native pixel scale, from up to 32 sampled native cell-centered crops per FoV through larger tiles to the entire field of view. Resolution comparisons use the same cell-bearing FoVs and wells at all scales. The Benchmark option uses the original evaluation cohort.</p></div>
+          <p>Vary the encoder's spatial context at native pixel scale, from up to 32 sampled native cell-centered crops per FoV through larger tiles to the entire field of view. Resolution comparisons use the same cell-bearing FoVs and wells at all scales. The Benchmark option shows each extractor's best single resolution scale per dataset, falling back to the original benchmark while a dataset's sweep is still running.</p></div>
       </div>
     </details>
     <p class="note">The original CellBench benchmark covers all available fields of view. There is no held-out test split. CellJEPAv2 continued pretraining on JUMP-Lite; MAE-B/16 and iTPN-B/16 were pretrained on JUMP and require five-channel Cell Painting inputs (JUMP-Lite and BBBC022).</p>
@@ -301,6 +301,6 @@
 <div id="gtip" hidden></div>
 
 <script src="data/site_data.js?v=78a16b7897bc17e5"></script>
-<script src="app.js?v=resolution-20261220-rxrx3-partial"></script>
+<script src="app.js?v=resolution-20261221-best-scale"></script>
 </body>
 </html>
